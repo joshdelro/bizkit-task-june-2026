@@ -101,7 +101,11 @@ def index():
 
 @app.route("/api/equipment")
 def list_equipment():
-    return jsonify(EQUIPMENT)
+    available_equipment = []
+    for item in EQUIPMENT:
+        if item.get("status") != "maintenance":
+            available_equipment.append(item)
+    return jsonify(available_equipment)
 
 
 @app.route("/api/bookings")
@@ -117,6 +121,8 @@ def availability():
 
     available = []
     for item in EQUIPMENT:
+        if item.get("status") == "maintenance":
+            continue
         conflict = find_conflicting_booking(item["id"], from_date, to_date, bookings)
         if conflict is None:
             available.append(item)
@@ -130,7 +136,8 @@ def create_booking():
     equipment = get_equipment(data.get("equipment_id"))
     if equipment is None:
         return jsonify({"error": "Unknown equipment"}), 400
-
+    if equipment.get("status") == "maintenance":
+        return jsonify({"error": "Equipment is under maintenance"}), 400
     from_date = parse_date(data["from_date"])
     to_date = parse_date(data["to_date"])
     if to_date < from_date:
